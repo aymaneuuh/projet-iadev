@@ -2,7 +2,7 @@ services:
   livraisons:
     build: .
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${APP_PORT:-8095}:8080"
     volumes:
       - journal:/app/runtime
     restart: unless-stopped
@@ -13,3 +13,4 @@ services:
       - ALL
 volumes:
   journal:
+

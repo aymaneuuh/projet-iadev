@@ -8,7 +8,7 @@ Depuis le dossier Projet25_Livraisons, avec Docker Desktop démarré :
 docker compose up --build
 ```
 
-Ouvrir http://localhost:8080. Le conteneur dispose d'un healthcheck et le port est
+Ouvrir http://localhost:8095. En cas de conflit de port, choisir un autre port hôte avec APP_PORT (ex. PowerShell : $env:APP_PORT="8096"). Le conteneur dispose d'un healthcheck et le port est
 uniquement exposé sur la machine locale. Le journal persiste dans le volume Docker.
 Pour arrêter, utiliser Ctrl+C ou docker compose down (sans supprimer le volume).
 
@@ -186,4 +186,5 @@ sans téléchargement du CSV. Les étudiants doivent commiter réellement leurs
 propres contributions, ouvrir des pull requests et tenir les fiches de suivi
 en cohérence avec le travail effectué. Aucun historique de contributions n'est
 inventé. Pour réentraîner le modèle, placer delivery_sh.csv dans data/.
+
 
