@@ -1,0 +1,33 @@
+{
+  "train": 1179005,
+  "test": 304765,
+  "validation": 188555,
+  "cutoff": "10-08",
+  "mae": 62.78658966744869,
+  "baseline": 69.92131970534675,
+  "improvement": 10.203940755071994,
+  "cell": 0.01,
+  "interval": 60,
+  "validation_candidates": [
+    {
+      "mae": 57.76622736071703,
+      "cell": 0.01,
+      "interval": 60
+    },
+    {
+      "mae": 58.80128874864098,
+      "cell": 0.02,
+      "interval": 60
+    },
+    {
+      "mae": 60.45704436371351,
+      "cell": 0.04,
+      "interval": 120
+    },
+    {
+      "mae": 59.113179178489034,
+      "cell": 0.02,
+      "interval": 30
+    }
+  ]
+}

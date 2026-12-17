@@ -1,0 +1,13 @@
+{
+  "lots": 50,
+  "scenarios_feasibles": 150,
+  "flottes_insuffisantes_detectees": 100,
+  "comparaisons_exhaustives": 24,
+  "scenario_standard": {
+    "capacity": 4,
+    "window_minutes": 60,
+    "total_vehicles": 150,
+    "mean_vehicles": 3,
+    "total_distance_closed_km": 731.5302691492769
+  }
+}

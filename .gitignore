@@ -1,0 +1,15 @@
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+.env
+runtime/
+coverage/
+*.zip
+data/*
+!data/demo_lots.json
+models/*
+!models/modele_portable.json
+results/verification_*.png
+results/tournee_shanghai.csv
+.DS_Store

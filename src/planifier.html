@@ -1,0 +1,64 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Planifier une tournée</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#193c34;font:16px system-ui}header,main{max-width:1180px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #cdd9cf}button,input,select{font:inherit;border-radius:7px;border:1px solid #9eafa5;padding:9px;background:white;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button[aria-pressed=true],.primary{background:#165640;color:white}.layout{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:20px}.panel{background:#fff;padding:20px;border-radius:12px;border:1px solid #d8dfd6}h1{font-size:clamp(26px,4vw,42px);margin:0 0 20px}h2{font-size:21px;margin-top:0}p,small{line-height:1.5}label{display:block;margin:8px 0}input,select,.primary{width:100%}li{margin:5px 0}li button{font-size:12px;padding:2px 6px;margin-left:8px}#map{height:395px;background:#eef3ec}#map svg{width:100%;height:100%}#result{line-height:1.8}iframe{width:100%;height:85vh;border:0}button:focus-visible,input:focus-visible{outline:3px solid #dc922c}@media(max-width:760px){.layout{grid-template-columns:1fr}header{flex-wrap:wrap}#map{height:320px}}</style>
+<header><strong>Projet 25 · Livraisons</strong><nav><button id="planTab" aria-pressed="true">Ma tournée</button> <button id="testTab" aria-pressed="false">Résultats des tests</button></nav></header>
+<main id="planner"><h1>Planifier ma tournée</h1><div class="layout"><section class="panel"><h2>Choisir mes lieux</h2><label>Point à placer<select id="kind"><option value="start">Départ A</option><option value="stop">Lieu de livraison</option></select></label><p>Clique sur la carte ou saisis les coordonnées GPS du lieu.</p><form id="form"><label>Latitude<input id="lat" type="number" step="any" min="-85" max="85" required></label><label>Longitude<input id="lon" type="number" step="any" min="-180" max="180" required></label><button>Placer ce point</button></form><ol id="list"></ol><button id="go" class="primary">Optimiser ma tournée</button><p><button id="example">Charger l’exemple A–G</button> <button id="reset">Effacer</button></p><small id="status" role="status"></small></section><section class="panel"><h2>Carte des livraisons</h2><div id="map"></div><small id="mapNote">Plan GPS hors ligne. Le fond de rues se charge avec Internet.</small><div id="result" aria-live="polite"></div><small>Distance à vol d’oiseau · fin au dernier arrêt · jusqu’à 12 livraisons.</small></section></div></main><iframe hidden id="tests" title="Résultats sur les 50 livreurs"></iframe>
+<script>
+const get=id=>document.getElementById(id),svgNS='http://www.w3.org/2000/svg';
+let points=[],best=null,map,layers,bounds,nextLabel=1;
+const center=[31.23,121.47], letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function distance(a,b){
+ const rad=Math.PI/180, h=Math.sin((b.lat-a.lat)*rad/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((b.lon-a.lon)*rad/2)**2;
+ return 12742*Math.asin(Math.sqrt(Math.min(1,h)));
+}
+function shortest(pts){
+ const n=pts.length-1, cache=new Map(), ds=pts.map(a=>pts.map(b=>distance(a,b)));
+ function solve(at,mask){
+  if(!mask)return {cost:0,next:0};
+  const key=mask*16+at;if(cache.has(key))return cache.get(key);
+  let answer={cost:Infinity,next:0};
+  for(let i=1;i<=n;i++){const bit=1<<(i-1);if(!(mask&bit))continue;
+   const cost=ds[at][i]+solve(i,mask^bit).cost;
+   if(cost<answer.cost)answer={cost,next:i};}
+  cache.set(key,answer);return answer;
+ }
+ let mask=(1<<n)-1,at=0,order=[0];while(mask){at=solve(at,mask).next;order.push(at);mask^=1<<(at-1)}return order;
+}
+function place(lat,lon){
+ if(get('kind').value==='start'||!points.length){points[0]={lat,lon,name:'A'};get('kind').value='stop'}
+ else if(points.length<13){points.push({lat,lon,name:letters[nextLabel]||'P'+nextLabel});nextLabel++}
+ else {get('status').textContent='La tournée contient déjà 12 livraisons.';return}
+ best=null;get('status').textContent='';render();
+}
+function render(){
+ const initial=points.map((_,i)=>i), seq=best||initial,xy=i=>[points[i].lat,points[i].lon];
+ get('go').disabled=points.length<2;
+ get('list').replaceChildren();points.forEach((p,i)=>{const li=document.createElement('li');li.textContent=p.name+(i===0?' · Départ':' · Livraison');li.title=p.lat+', '+p.lon;if(i){const b=document.createElement('button');b.textContent='Retirer';b.onclick=()=>{points.splice(i,1);best=null;render()};li.append(b)}get('list').append(li)});
+ const length=r=>r.slice(1).reduce((s,i,j)=>s+distance(points[r[j]],points[i]),0);
+ const desc=r=>r.map(i=>points[i].name).join(' → '),fmt=x=>x.toLocaleString('fr-FR',{maximumFractionDigits:3});
+ get('result').innerText=points.length?'Saisie : '+desc(initial)+' · '+fmt(length(initial))+' km'+(best?'\nOptimisé : '+desc(best)+' · '+fmt(length(best))+' km\nDistance gagnée : '+fmt(length(initial)-length(best))+' km':''):'Place le point de départ A pour commencer.';
+ if(map){layers.clearLayers();if(best)L.polyline(initial.map(xy),{color:'#9a7260',dashArray:'5 6',weight:3}).addTo(layers);L.polyline(seq.map(xy),{color:'#147352'}).addTo(layers);points.forEach((p,i)=>L.circleMarker(xy(i),{radius:5}).addTo(layers).bindTooltip(p.name,{permanent:true}));return}
+ const coords=points.length?points:[{lat:center[0],lon:center[1]}];
+ const xs=coords.map(p=>p.lon),ys=coords.map(p=>p.lat),cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2;
+ const cos=Math.max(.08,Math.cos(cy*Math.PI/180)),span=Math.max(.022,(Math.max(...xs)-Math.min(...xs))*cos*1.3,(Math.max(...ys)-Math.min(...ys))*2.6);
+ bounds={cx,cy,cos,span};const pos=i=>[400+(points[i].lon-cx)*cos*800/span,200-(points[i].lat-cy)*800/span];
+ const line=(r,color,dash)=>'<polyline fill="none" stroke="'+color+'" stroke-width="3" stroke-dasharray="'+dash+'" points="'+r.map(i=>pos(i).join(',')).join(' ')+'"/>';
+ get('map').innerHTML='<svg viewBox="0 0 800 400" style="cursor:crosshair">'+(best?line(initial,'#ab8070','6 5'):'')+line(seq,'#167452','none')+initial.map(i=>{const [x,y]=pos(i);return '<circle cx="'+x+'" cy="'+y+'" r="6" fill="#174c38"/><text x="'+(x+8)+'" y="'+(y-6)+'">'+points[i].name+'</text>'}).join('')+'</svg>';
+}
+get('map').onclick=e=>{if(map)return;const svg=get('map').querySelector('svg'),p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const v=p.matrixTransform(svg.getScreenCTM().inverse());if(v.x<0||v.x>800||v.y<0||v.y>400)return;place(Math.max(-85,Math.min(85,bounds.cy+(200-v.y)*bounds.span/800)),Math.max(-180,Math.min(180,bounds.cx+(v.x-400)*bounds.span/(800*bounds.cos))))};
+get('form').onsubmit=e=>{e.preventDefault();place(get('lat').valueAsNumber,get('lon').valueAsNumber);fit()};
+function fit(){if(map&&points.length)map.fitBounds(points.map(p=>[p.lat,p.lon]),{padding:[35,35],maxZoom:16})}
+get('go').onclick=()=>{best=shortest(points);render()};
+get('reset').onclick=()=>{points=[];best=null;nextLabel=1;get('kind').value='start';get('status').textContent='';render()};
+get('example').onclick=()=>{const offset=[0,1,2,4,3,5];points=offset.map((v,i)=>({name:'ABCDEG'[i],lat:31.23+.001*v,lon:121.46+.002*v}));nextLabel=7;best=null;get('kind').value='stop';get('status').textContent='Exemple fictif à Shanghai. Clique sur Optimiser ma tournée.';render();fit()};
+function tab(t){get('tests').hidden=!t;get('planner').hidden=t;get('testTab').setAttribute('aria-pressed',t);get('planTab').setAttribute('aria-pressed',!t);if(!t&&map)map.invalidateSize()}
+get('testTab').onclick=()=>tab(true);get('planTab').onclick=()=>tab(false);
+get('tests').srcdoc=TEST_DOCUMENT;
+render();
+function streets(){
+ if(!window.L)return;get('map').replaceChildren();map=L.map('map').setView(center,14);layers=L.layerGroup().addTo(map);
+ const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+ tiles.on('tileload',()=>get('mapNote').textContent='Clique sur la carte pour placer le point sélectionné.');
+ tiles.on('tileerror',()=>get('mapNote').textContent='Fond de rues indisponible. La saisie GPS reste disponible.');
+ map.on('click',e=>place(e.latlng.lat,((e.latlng.lng+540)%360)-180));render();fit()
+}
+</script><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script async src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" onload="streets()"></script></html>

@@ -1,0 +1,28 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shanghai · Tournées de livraison</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f2f4ef;color:#18382f;font:16px system-ui}header{background:#153b32;color:white;padding:22px max(5vw,20px)}h1{font-size:clamp(25px,4vw,45px);margin:0}main{max-width:1140px;margin:24px auto;padding:0 18px}.layout{display:grid;grid-template-columns:minmax(240px,1fr) 2.4fr;gap:16px}.card{background:white;border:1px solid #d7dfd6;border-radius:14px;padding:20px}label,select,button{display:block;font:inherit}select,button{padding:9px;border-radius:7px;width:100%;margin:5px 0 18px;border:1px solid #8ca194}button{cursor:pointer;background:#175c47;color:white}h2{font-size:20px;margin:0 0 16px}.metrics{display:flex;gap:30px;flex-wrap:wrap;margin:20px 0}.metrics b{display:block;font-size:24px}.map{background:#f5f8f1;width:100%;border-radius:8px}svg text{font:bold 11px system-ui;paint-order:stroke;stroke:white;stroke-width:3px}small{color:#486356}output{display:block;margin-top:10px}button:disabled{opacity:.6}@media(max-width:700px){.layout{grid-template-columns:1fr}}</style>
+<header><h1>Tournées de livraison · Shanghai</h1><div id="total"></div></header><main><div class="layout"><section class="card"><h2>Choisir une tournée</h2><label>Livreur<select id="courier"></select></label><label>Trajet<select id="mode"><option>Observé</option><option selected>Optimisé</option></select></label><label>Simuler une urgence après<select id="step"><option value="3">3 livraisons</option><option value="5">5 livraisons</option><option value="7">7 livraisons</option></select></label><button id="trigger">Ajouter un arrêt urgent</button><small>Le colis urgent est supposé à bord. Il est livré au prochain arrêt.</small></section><section class="card"><h2 id="title"></h2><div class="metrics" id="stats"></div><svg id="map" class="map" viewBox="0 0 680 330" role="img" aria-label="Schéma GPS de la tournée sélectionnée"></svg><output id="order" aria-live="polite"></output><p><small>D = départ · U = urgence simulée. Segments à vol d’oiseau, sans retour imposé.</small></p></section></div></main>
+<script>
+const rows=DATA_JSON;
+const el=id=>document.getElementById(id), fmt=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:2});
+let urgent=false;
+rows.forEach((row,i)=>el('courier').add(new Option('Livreur '+row.id,i)));
+const sum=k=>rows.reduce((s,r)=>s+r[k],0);
+el('total').textContent=rows.length+' livreurs · '+rows.length*10+' livraisons · '+fmt(100*(1-sum('opt')/sum('obs')))+' % de distance totale économisée en simulation';
+function draw(){
+ const v=rows[el('courier').value], n=Number(el('step').value), scenario=v.urg[n],opt=el('mode').selectedIndex===1;
+ const points=urgent?[...v.p,scenario.u]:v.p;
+ const ids=[0,...(urgent?scenario.r:opt?v.r:[1,2,3,4,5,6,7,8,9,10])];
+ const d=urgent?scenario.d:opt?v.opt:v.obs;
+ el('title').textContent='Livreur '+v.id+' · '+v.jour.split('-').reverse().join('/')+(urgent?' · urgence ajoutée':'');
+ el('stats').innerHTML='<span>Observé<b>'+fmt(v.obs)+' km</b></span><span>Optimisé<b>'+fmt(v.opt)+' km</b></span><span>'+(urgent?'Détour urgent<b>+'+fmt(d-v.opt)+' km':'Gain<b>'+fmt(v.obs-v.opt)+' km')+'</b></span>';
+ const x=points.map(p=>p[1]*Math.cos(points[0][0]*Math.PI/180)),y=points.map(p=>p[0]),xmin=Math.min(...x),ymin=Math.min(...y);
+ const s=Math.min(590/Math.max(1e-8,Math.max(...x)-xmin),260/Math.max(1e-8,Math.max(...y)-ymin));
+ const pos=x.map((a,i)=>[40+(a-xmin)*s,290-(y[i]-ymin)*s]);
+ const name=i=>i===0?'D':i===11?'U':i;
+ el('map').innerHTML=ids.slice(1).map((id,j)=>'<line x1="'+pos[ids[j]][0]+'" y1="'+pos[ids[j]][1]+'" x2="'+pos[id][0]+'" y2="'+pos[id][1]+'" stroke="'+(urgent&&j>=n?'#c95921':'#21745e')+'" stroke-width="3"/>').join('')+ids.map(i=>'<circle cx="'+pos[i][0]+'" cy="'+pos[i][1]+'" r="5" fill="'+(i===11?'#c95921':'#123c33')+'"/><text x="'+(pos[i][0]+7)+'" y="'+(pos[i][1]-5)+'">'+name(i)+'</text>').join('');
+ el('order').textContent=ids.map(name).join(' → ')+' · '+fmt(d)+' km';
+ el('trigger').textContent=urgent?'Retirer l’urgence':'Ajouter un arrêt urgent';
+}
+for (const id of ['courier','mode','step']) el(id).onchange=()=>{urgent=false;draw()};
+el('trigger').onclick=()=>{urgent=!urgent;if(urgent)el('mode').selectedIndex=1;draw()};draw()
+</script></html>

@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!server.cjs
+!Interface_Complete.html
+!src/
+!src/moteur_individuel.js
+!src/planification_flotte.js
+!data/
+!data/demo_lots.json
+!models/
+!models/modele_portable.json

@@ -1,0 +1,62 @@
+
+> projet25-livraisons@1.0.0 coverage
+> node --experimental-test-coverage --test-coverage-exclude=src/test_api.cjs --test-coverage-lines=90 --test-coverage-branches=80 --test src/test_api.cjs
+
+TAP version 13
+# Subtest: healthcheck, application et restriction des chemins
+ok 1 - healthcheck, application et restriction des chemins
+  ---
+  duration_ms: 165.4258
+  type: 'test'
+  ...
+# Subtest: validation de la tourn├®e et replanification urgente
+ok 2 - validation de la tourn├®e et replanification urgente
+  ---
+  duration_ms: 80.3154
+  type: 'test'
+  ...
+# Subtest: validation de flotte et refus de capacit├® impossible
+ok 3 - validation de flotte et refus de capacit├® impossible
+  ---
+  duration_ms: 85.6677
+  type: 'test'
+  ...
+# Subtest: confirmation, types, valeurs limites et champs inconnus
+ok 4 - confirmation, types, valeurs limites et champs inconnus
+  ---
+  duration_ms: 42.404
+  type: 'test'
+  ...
+# Subtest: requ├¬tes mal form├®es, origine et limite de taille
+ok 5 - requ├¬tes mal form├®es, origine et limite de taille
+  ---
+  duration_ms: 20.3499
+  type: 'test'
+  ...
+# Subtest: journal persistant : validations et refus, sans donn├®es personnelles brutes
+ok 6 - journal persistant : validations et refus, sans donn├®es personnelles brutes
+  ---
+  duration_ms: 21.5575
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 689.3884
+# start of coverage report
+# -------------------------------------------------------------------------
+# file                     | line % | branch % | funcs % | uncovered lines
+# -------------------------------------------------------------------------
+# server.cjs               |  94.07 |    84.21 |   96.00 | 108-111 115-117
+# src                      |        |          |         | 
+#  moteur_individuel.js    |  96.00 |    87.88 |   89.47 | 7-8
+#  planification_flotte.js | 100.00 |    92.31 |  100.00 | 
+# -------------------------------------------------------------------------
+# all files                |  96.14 |    87.22 |   94.44 | 
+# -------------------------------------------------------------------------
+# end of coverage report

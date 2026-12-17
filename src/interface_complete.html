@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optimisation des tournées | Projet 25</title>
+<style>
+:root{--ink:#18382f;--muted:#536b60;--green:#19684f;--mint:#e9f2e9;--line:#dce5dd;--base:#f3f5f0;--urgent:#ad4c20}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}
+header{background:#153b32;color:white;padding:28px max(calc((100vw - 1200px)/2),24px)}
+header p{margin:6px 0 0;color:#d0e4d7}
+h1{font-size:clamp(25px,3vw,35px);letter-spacing:-.8px;line-height:1.15;margin:0}
+main{max-width:1240px;margin:auto;padding:24px 20px 40px}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}
+.layout>div{min-width:0}.card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 2px 5px #23452b06}
+h2{font-size:19px;margin:0 0 16px;letter-spacing:-.2px}
+h3{font-size:15px;margin:0 0 8px}
+label{display:block;font-weight:650;margin:18px 0 6px}
+select,button{font:inherit;border-radius:8px;width:100%;min-height:42px}
+select{background:white;border:1px solid #b6c8bd;color:var(--ink);padding:9px}
+button{border:0;background:var(--green);color:white;font-weight:650;cursor:pointer;padding:10px;margin-top:14px}
+button:hover{background:#11523e}button:focus-visible,select:focus-visible{outline:3px solid #90c9b0;outline-offset:2px}
+button.secondary{background:#fff;color:var(--urgent);border:1px solid #d7a68d}
+small,.muted{color:var(--muted);font-size:13px}
+hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 18px}
+.kpi{background:var(--base);border-radius:9px;padding:13px;min-width:0}
+.kpi span{display:block;color:var(--muted);font-size:12px}
+.kpi strong{display:block;white-space:nowrap;font-size:clamp(18px,2vw,26px);letter-spacing:-.9px;font-weight:700}
+#delta{color:var(--green)}#delta.negative{color:var(--urgent)}
+.mapbox{position:relative;background:#f2f6f0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+canvas{display:block;width:100%;height:340px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:20px;height:3px;background:var(--green);vertical-align:middle;margin-right:6px}
+.legend i.orange{background:#d47743}.legend i.grey{background:#97a9a0}
+.sequence{margin-top:16px;padding:12px 14px;border-radius:9px;background:var(--mint);font-weight:650;overflow-wrap:anywhere}
+#eventInfo{min-height:20px;margin:8px 0 0}
+.tablecard{margin-top:18px}.tablewrap{overflow:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line)}
+th{background:var(--base);font-size:12px;color:var(--muted);font-weight:650}
+td{font-size:13px}td:first-child{font-weight:700}
+tr:last-child td{border:0}
+.pill{padding:3px 7px;background:var(--mint);border-radius:5px;color:var(--green);font-size:12px}
+.pill.done{background:#eef0ee;color:#52665b}.pill.urgent{background:#fff0e5;color:var(--urgent)}
+.modelresult{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.modelresult strong{display:block;font-size:22px}.modelresult span{font-size:12px;color:var(--muted)}
+footer{font-size:12px;color:var(--muted);margin:15px 2px}
+@media(max-width:760px){main{padding:16px 12px}.layout{grid-template-columns:minmax(0,1fr)}.card{padding:15px}canvas{height:300px}.kpi{padding:10px}.kpis{gap:5px}}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:8px;margin:0 0 19px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.tabs button{width:auto;background:transparent;color:var(--muted);border:1px solid transparent;margin:0;padding:10px 17px}
+.tabs button.chosen{background:white;color:var(--green);border-color:#b8cfc1}
+.tabs button:hover{background:var(--mint);color:var(--green)}
+.fleet-status{border:1px solid #d3e2d4;background:var(--mint);color:var(--green);padding:12px 15px;border-radius:9px;margin:0 0 15px}
+.fleet-status.warning{background:#fff0e5;border-color:#efc7b1;color:#8a3d18}
+.route-card{border:1px solid var(--line);border-radius:9px;padding:14px;margin:8px 0}
+.route-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.route-head span{font-size:13px;color:var(--muted)}
+.loadbar{height:5px;border-radius:8px;background:#e4ece6;overflow:hidden;margin:9px 0}
+.loadbar i{height:100%;background:#19684f;display:block;border-radius:8px}
+.approval{margin:14px 0 0;padding:13px 14px;background:var(--base);border:1px solid var(--line);border-radius:9px}.approval button{width:auto;margin:8px 0 0}.approval button:disabled{opacity:.5;cursor:not-allowed}.approval p{margin:5px 0;font-size:13px;color:var(--muted)}.journal{margin-top:18px}.journal summary{cursor:pointer;font-weight:650}.journal pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 system-ui;color:var(--muted)}
+.route-seq{font-size:16px;color:var(--ink);font-weight:650;margin:8px 0;overflow-wrap:anywhere}
+@media(max-width:480px){.tabs button{font-size:13px;padding:8px 10px}.kpi strong{font-size:17px}}
+</style>
+</head>
+<body>
+<header><h1>Optimisation des tournées de livraison</h1><p id="summary">Shanghai · Projet IA Dev, sujet 25</p></header>
+<main>
+<nav class="tabs" aria-label="Mode de démonstration">
+<button id="tab-single" class="chosen" aria-pressed="true">Tournée individuelle</button>
+<button id="tab-fleet" aria-pressed="false">Capacités et créneaux</button>
+</nav>
+<div class="layout" id="single-panel">
+<aside class="card">
+<h2>Paramètres de la tournée</h2>
+<label for="courier">Livreur et journée</label><select id="courier"></select>
+<label for="mode">Stratégie</label>
+<select id="mode"><option value="distance">Distance minimale</option><option value="priority">Priorité estimée par l'IA</option><option value="observed">Trajet historique</option></select>
+<p class="muted" id="strategy"></p>
+<hr>
+<h3>Replanification dynamique</h3>
+<label for="step">Nouvelle urgence après</label><select id="step"></select>
+<button id="trigger">Simuler un colis urgent</button>
+<p class="muted">Le colis urgent est supposé déjà à bord. L'agent conserve les arrêts effectués et recalcule la suite.</p>
+<hr>
+<h3>Évaluation de la régression</h3>
+<div class="modelresult"><div><span>Référence médiane</span><strong id="baseline"></strong></div><div><span>Modèle portable</span><strong id="mae"></strong></div></div>
+<p class="muted" id="modelInfo"></p>
+</aside>
+<div>
+<section class="card">
+<h2 id="title">Tournée</h2>
+<div class="kpis">
+<div class="kpi"><span>Trajet historique</span><strong id="historical">—</strong></div>
+<div class="kpi"><span id="selectedLabel">Trajet choisi</span><strong id="selectedDistance">—</strong></div>
+<div class="kpi"><span id="deltaLabel">Gain de distance</span><strong id="delta">—</strong></div>
+</div>
+<div class="mapbox"><canvas id="map" role="img" aria-label="Schéma des positions GPS et du trajet"></canvas><div class="legend"><span><i></i>Trajet choisi</span><span><i class="grey"></i>Arrêts effectués</span><span><i class="orange"></i>Suite replanifiée</span></div></div>
+<div class="sequence" id="sequence" aria-live="polite"></div>
+<p class="muted" id="eventInfo" aria-live="polite"></p>
+<div class="approval"><strong>Validation humaine</strong><p id="single-approval" role="status">Proposition non validée.</p><button id="single-confirm">Valider cette simulation</button></div>
+<small>S = départ ; A–J = destinations du lot réel ; U = arrêt urgent simulé. Distances à vol d'oiseau, sans retour au dépôt.</small>
+</section>
+<section class="card tablecard">
+<h2>Prévisions et ordre des livraisons</h2>
+<p class="muted">La régression estime le délai total depuis l'acceptation. L'heure estimée n'est pas un créneau contractuel.</p>
+<div class="tablewrap"><table><thead><tr><th>Rang</th><th>Arrêt</th><th>Acceptation</th><th>Délai estimé</th><th>Livraison estimée</th><th>État</th></tr></thead><tbody id="orders"></tbody></table></div>
+</section>
+</div>
+</div>
+<div class="layout" id="fleet-panel" hidden>
+<aside class="card">
+<h2>Contraintes logistiques</h2>
+<label for="fleet-lot">Lot de 10 commandes</label><select id="fleet-lot"></select>
+<label for="fleet-cap">Capacité par véhicule (colis)</label>
+<select id="fleet-cap"><option value="2">2 colis</option><option value="3">3 colis</option><option value="4" selected>4 colis</option><option value="5">5 colis</option><option value="6">6 colis</option><option value="7">7 colis</option><option value="8">8 colis</option><option value="9">9 colis</option><option value="10">10 colis</option></select>
+<label for="fleet-max">Véhicules disponibles</label>
+<select id="fleet-max"><option value="1">1 véhicule</option><option value="2">2 véhicules</option><option value="3">3 véhicules</option><option value="4" selected>4 véhicules</option><option value="5">5 véhicules</option><option value="6">6 véhicules</option><option value="7">7 véhicules</option><option value="8">8 véhicules</option><option value="9">9 véhicules</option><option value="10">10 véhicules</option></select>
+<label for="fleet-window">Largeur des créneaux simulés</label>
+<select id="fleet-window"><option value="20">20 minutes — serrés</option><option value="60" selected>60 minutes — standards</option><option value="120">120 minutes — souples</option></select>
+<button id="fleet-recalc">Calculer les tournées</button>
+<hr>
+<h3>Hypothèses de simulation</h3>
+<p class="muted">Un colis par commande. Tous les véhicules partent et reviennent au même point, à vitesse constante de 20 km/h. Service : 3 min par arrêt. Les créneaux sont simulés à partir des prédictions ; le départ est commun.</p>
+<p class="muted">L'agent minimise d'abord les véhicules utilisés, puis la distance totale, en respectant toutes les contraintes.</p>
+</aside>
+<div>
+<section class="card">
+<h2 id="fleet-title">Planification de la flotte</h2>
+<div class="kpis">
+<div class="kpi"><span>Véhicules utilisés</span><strong id="fleet-used">—</strong></div>
+<div class="kpi"><span>Distance totale (aller-retour)</span><strong id="fleet-distance">—</strong></div>
+<div class="kpi"><span>Colis affectés</span><strong id="fleet-orders-count">—</strong></div>
+</div>
+<div id="fleet-status" class="fleet-status" role="status"></div>
+<div id="fleet-routes"></div>
+<div class="approval"><strong>Validation humaine</strong><p id="fleet-approval" role="status">Proposition non validée.</p><button id="fleet-confirm">Valider ce plan</button></div>
+</section>
+<section class="card tablecard">
+<h2>Créneaux et affectation des commandes</h2>
+<p class="muted">Le service doit commencer et se terminer dans le créneau simulé. La livraison prédite est une estimation statistique distincte du plan. Les véhicules peuvent attendre l'ouverture d'un créneau.</p>
+<div class="tablewrap"><table><thead><tr><th>Arrêt</th><th>Créneau simulé</th><th>Livraison prédite (IA)</th><th>Affectation</th><th>Service planifié</th><th>Contrainte</th></tr></thead><tbody id="fleet-orders"></tbody></table></div>
+</section>
+</div>
+</div>
+<details class="card journal"><summary>Journal des validations</summary><p class="muted">Le serveur conserve les validations et les refus techniques. Aucune commande réelle n'est envoyée.</p><button id="journal-refresh">Actualiser le journal</button><pre id="journal-text" aria-live="polite">Disponible en mode serveur.</pre></details>
+<footer>Prototype sur données historiques LaDe-Shanghai · Un lot de 10 commandes par livreur · Les urgences, les colis à bord et la replanification sont simulés. Les capacités et les créneaux du mode flotte sont simulés. Pas de trafic, de routage routier ni de créneaux contractuels réels.</footer>
+</main>
+<script>
+const rows=/*__DATA__*/null, model=/*__MODEL__*/null;
+const el=id=>document.getElementById(id);
+const fmt=(v,d=2)=>Number(v).toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const label=i=>i===0?'Départ':i===11?'U':String.fromCharCode(64+i);
+const sum=(r,k)=>r.reduce((s,v)=>s+v[k],0);
+/*__ENGINE__*/
+const {rad,km,distance,date,hour,eta,predict,forecasts,solve,plan}=createEngine(model);
+const strategies={distance:"Calcule le trajet le plus court parmi les permutations de 10 arrêts.",priority:"Combine la distance et la priorité issue du délai restant estimé. Ce n'est pas une garantie de livraison à l'heure.",observed:"Reconstitue l'ordre de livraison enregistré dans le dataset."};
+let active=false,state=null;
+rows.forEach((r,i)=>el('courier').add(new Option('Livreur '+r.id+' · '+r.day.split('-').reverse().join('/'),i)));
+for(let i=0;i<=9;i++)el('step').add(new Option(i+' livraison'+(i===1?'':'s'),i));
+el('step').value=3;
+el('summary').textContent='Shanghai · '+rows.length+' tournées réelles · '+rows.length*10+' commandes analysées · '+fmt(100*(1-sum(rows,'opt')/sum(rows,'obs')),1)+' % de distance économisée (à vol d’oiseau)';
+const m=model.metrics;
+el('baseline').textContent=fmt(m.baseline,1)+' min';
+el('mae').textContent=fmt(m.mae,1)+' min';
+el('modelInfo').textContent='MAE sur '+m.test.toLocaleString('fr-FR')+' commandes de test chronologique. Régression médiane locale (zone et heure), entraînée sur '+m.train.toLocaleString('fr-FR')+' commandes.';
+function drawMap(){
+ if(!state)return;
+ const {points,route,n}=state, canvas=el('map'), w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+ ctx.fillStyle='#f2f6f0';ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle='#e0e8df';ctx.lineWidth=1;
+ for(let i=20;i<w;i+=33){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,h);ctx.stroke()}
+ for(let i=20;i<h;i+=33){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(w,i);ctx.stroke()}
+ const x=points.map(p=>p[1]*Math.cos(rad(points[0][0]))),y=points.map(p=>p[0]),xmin=Math.min(...x),ymin=Math.min(...y),xr=Math.max(...x)-xmin,yr=Math.max(...y)-ymin;
+ const scale=Math.min(Math.max(w-88,20)/Math.max(xr,1e-8),Math.max(h-80,20)/Math.max(yr,1e-8));
+ const pos=x.map((a,i)=>[(w-xr*scale)/2+(a-xmin)*scale,(h+yr*scale)/2-(y[i]-ymin)*scale]);
+ route.slice(1).forEach((id,j)=>{
+   const [ax,ay]=pos[route[j]], [bx,by]=pos[id];
+   ctx.strokeStyle=n===null?'#19684f':j<n?'#80958a':'#d47743';ctx.lineWidth=3;
+   ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+   const len=Math.hypot(bx-ax,by-ay);
+   if(len>30){const vx=(bx-ax)/len,vy=(by-ay)/len,px=ax+(bx-ax)*.63,py=ay+(by-ay)*.63;
+     ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(px+vx*5,py+vy*5);ctx.lineTo(px-vx*4-vy*4,py-vy*4+vx*4);ctx.lineTo(px-vx*4+vy*4,py-vy*4-vx*4);ctx.fill()}
+ });
+ // Les points GPS restent à leur position exacte ; les étiquettes peuvent
+ // être décalées pour éviter que les destinations très proches se masquent.
+ const placed=[];
+ route.forEach((id,j)=>{
+   const [px,py]=pos[id], done=n!==null&&j>0&&j<=n;
+   const color=id===11?'#ad4c20':id===0?'#173b32':done?'#80958a':'#19684f';
+   let lx=px,ly=py,found=false;
+   for(const radius of [0,18,30,42,54,66]){
+     for(let k=0;k<12;k++){
+       const a=k*Math.PI/6,x=px+radius*Math.cos(a),y=py+radius*Math.sin(a);
+       if(x<12||x>w-12||y<12||y>h-12)continue;
+       if(placed.every(p=>Math.hypot(x-p[0],y-p[1])>=22)&&
+          pos.every((p,i)=>i===id||Math.hypot(x-p[0],y-p[1])>=11)){
+          lx=x;ly=y;found=true;break;
+       }
+     }
+     if(found)break;
+   }
+   placed.push([lx,ly]);
+   if(Math.hypot(lx-px,ly-py)>3){
+     ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(lx,ly);ctx.stroke();
+     ctx.fillStyle=color;ctx.beginPath();ctx.arc(px,py,3,0,Math.PI*2);ctx.fill();
+   }
+   ctx.beginPath();ctx.arc(lx,ly,10,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+   ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='white';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(id===0?'S':label(id),lx,ly+.5);
+ });
+ ctx.fillStyle='#536b60';ctx.font='12px system-ui';ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText('N ↑',w-12,19);
+}
+function draw(){
+ const row=rows[Number(el('courier').value)],mode=el('mode').value,n=active?Number(el('step').value):null;
+ state=plan(row,mode,n);
+ const {points,route,base,f}=state,d=distance(points,route),original=distance(row.p,base),change=n===null?row.obs-d:d-original;
+ el('title').textContent='Livreur '+row.id+' · '+row.day.split('-').reverse().join('/')+' · départ '+hour(date(row.start));
+ el('strategy').textContent=strategies[mode];el('historical').textContent=fmt(row.obs)+' km';
+ el('selectedLabel').textContent=n===null?'Trajet choisi':'Trajet replanifié';el('selectedDistance').textContent=fmt(d)+' km';
+ el('deltaLabel').textContent=n===null?'Gain de distance':'Variation après urgence';el('delta').textContent=(n!==null&&change>0?'+':'')+fmt(change)+' km';el('delta').classList.toggle('negative',n===null?change<0:change>0);
+ el('sequence').textContent=route.map(label).join(' → ');
+ el('eventInfo').textContent=n===null?'':n+' arrêt(s) déjà effectué(s), puis livraison urgente et recalcul des '+(10-n)+' arrêts restants.';
+ el('trigger').textContent=active?'Annuler la simulation':'Simuler un colis urgent';el('trigger').classList.toggle('secondary',active);
+ el('orders').innerHTML=route.slice(1).map((id,j)=>{
+   if(id===11)return '<tr><td>'+(j+1)+'</td><td>U</td><td>Simulation</td><td>—</td><td>—</td><td><span class="pill urgent">Priorité immédiate</span></td></tr>';
+   const o=row.orders[id-1],v=f[id-1],done=n!==null&&j<n;
+   return '<tr><td>'+(j+1)+'</td><td>'+label(id)+'</td><td>'+eta(date(o.accepted))+'</td><td>'+fmt(v.minutes,0)+' min</td><td>'+eta(v.when)+'</td><td><span class="pill '+(done?'done':'')+'">'+(done?'Effectué':v.slack<0?'Heure estimée passée':'À livrer')+'</span></td></tr>';
+ }).join('');
+ drawMap();
+ setProposal('single',{kind:'single',lot:Number(el('courier').value),mode,urgentAfter:n},true);
+}
+for(const id of ['courier','mode'])el(id).onchange=()=>{active=false;draw()};
+el('step').onchange=()=>draw();el('trigger').onclick=()=>{active=!active;draw()};
+/*__AUDIT_UI__*/
+window.addEventListener('resize',drawMap);draw();
+/*__FLEET_SOLVER__*/
+/*__FLEET_UI__*/
+</script>
+</body>
+</html>
+
+
+

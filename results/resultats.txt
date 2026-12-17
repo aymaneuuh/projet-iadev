@@ -1,0 +1,4 @@
+Mesures de l'entraînement précédent (Shanghai)
+Train / test : 1179005 / 304765
+MAE référence : 69.9213 min
+MAE modèle : 61.6305 min
